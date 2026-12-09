@@ -31,7 +31,7 @@ const server = http.createServer((req, res) => {
     res.end(data);
   });
 });
-await new Promise(r => server.listen(PORT, '127.0.0.1', r));
+await new Promise(r => server.listen(PORT, 'localhost', r));
 
 /* ---------- launch browser ---------- */
 const edge = spawn(EDGE, [
@@ -87,10 +87,20 @@ const txCount = () => ev(`JSON.parse(localStorage.getItem('daftar-hazine-v1')||'
 try {
   await send('Runtime.enable');
   await send('Page.enable');
-  await send('Page.navigate', { url: 'http://127.0.0.1:' + PORT + '/index.html' });
+  await send('Page.navigate', { url: 'http://localhost:' + PORT + '/index.html' });
 
   /* wait for the app to boot (poll instead of a fixed sleep) */
   let booted = false;
+  for (let i = 0; i < 80 && !booted; i++) {
+    try { booted = (await ev(`document.querySelectorAll('#catChips .chip').length`)) > 0; }
+    catch (e) {}
+    if (!booted) await sleep(250);
+  }
+
+  /* start from a clean slate even if a stale profile was reused */
+  await ev(`localStorage.clear()`);
+  await send('Page.reload');
+  booted = false;
   for (let i = 0; i < 80 && !booted; i++) {
     try { booted = (await ev(`document.querySelectorAll('#catChips .chip').length`)) > 0; }
     catch (e) {}
@@ -102,8 +112,8 @@ try {
   check('month label is Persian', (await ev(`document.getElementById('monthLabel').textContent`)).includes('۱۴۰۵'), true);
   check('empty state visible', await ev(`document.getElementById('list').textContent.includes('هنوز چیزی ثبت نکردی')`), true);
   check('category chips rendered', await ev(`document.querySelectorAll('#catChips .chip').length`), 17);
-  check('two group titles', await ev(`document.querySelectorAll('#catChips .cat-group-title').length`), 2);
-  check('group titles text', await ev(`[...document.querySelectorAll('#catChips .cat-group-title')].map(e => e.textContent).join('|')`), 'هزینه‌ها|درآمد');
+  check('three group titles', await ev(`document.querySelectorAll('#catChips .cat-group-title').length`), 3);
+  check('group titles text', await ev(`[...document.querySelectorAll('#catChips .cat-group-title')].map(e => e.textContent).join('|')`), 'هزینه‌ها|درآمد|پس‌انداز');
   await ev(`document.querySelector('#catChips .chip[data-cat="vpn"]').click()`);
   await sleep(100);
   check('income chip switches mode', await ev(`document.getElementById('submitBtn').textContent`), 'افزودن درآمد');
@@ -218,6 +228,31 @@ try {
   await ev(`document.querySelector('.fchip[data-f="all"]').click()`);
   await sleep(200);
 
+  /* 10b. پس‌انداز بخش جداگانه */
+  const inBefore = await ev(`document.getElementById('sumIn').textContent`);
+  const outBefore = await ev(`document.getElementById('sumOut').textContent`);
+  await ev(`document.querySelector('#catChips .chip[data-cat="savings"]').click()`);
+  await sleep(120);
+  check('savings chip switches mode', await ev(`document.getElementById('submitBtn').textContent`), 'افزودن پس‌انداز');
+  await ev(`(() => {
+    document.getElementById('amount').value = '500000';
+    document.getElementById('note').value = 'پس‌انداز ماه';
+    document.getElementById('txForm').requestSubmit();
+    return true;
+  })()`);
+  await sleep(300);
+  check('savings tx added', await txCount(), 9);
+  check('savings card shows amount', await ev(`document.getElementById('sumSav').title`),
+        await ev(`fmt(500000) + ' ' + JSON.parse(localStorage.getItem('daftar-hazine-v1')).currency`));
+  check('savings not counted as income', await ev(`document.getElementById('sumIn').textContent`), inBefore);
+  check('savings not counted as expense', await ev(`document.getElementById('sumOut').textContent`), outBefore);
+  check('savings row has no sign', await ev(`[...document.querySelectorAll('#list .row')].some(r => r.textContent.includes('پس‌انداز ماه') && !r.querySelector('.r-amt').textContent.startsWith('−'))`), true);
+  await ev(`document.querySelector('.fchip[data-f="saving"]').click()`);
+  await sleep(200);
+  check('savings filter works', await ev(`document.querySelectorAll('#list .row').length`), 1);
+  await ev(`document.querySelector('.fchip[data-f="all"]').click()`);
+  await sleep(150);
+
   /* 11. currency setting */
   await ev(`(() => {
     const s = document.getElementById('currencySel');
@@ -243,12 +278,12 @@ try {
     if (!reloaded) await sleep(250);
   }
   check('page reloaded', reloaded, true);
-  check('data survives reload', await txCount(), 8);
-  check('list renders after reload', await ev(`document.querySelectorAll('#list .row').length`), 8);
+  check('data survives reload', await txCount(), 9);
+  check('list renders after reload', await ev(`document.querySelectorAll('#list .row').length`), 9);
   check('summary after reload', await ev(`document.getElementById('sumIn').textContent`), '۳۴٫۵ میلیون');
 
   /* 12b. deep link ?add=1 (used by the iOS shortcut) */
-  await send('Page.navigate', { url: 'http://127.0.0.1:' + PORT + '/index.html?add=1' });
+  await send('Page.navigate', { url: 'http://localhost:' + PORT + '/index.html?add=1' });
   let booted2 = false;
   for (let i = 0; i < 80 && !booted2; i++) {
     try { booted2 = (await ev(`document.querySelectorAll('#catChips .chip').length`)) > 0; }
@@ -258,7 +293,7 @@ try {
   await sleep(900);
   check('deep link boots', booted2, true);
   check('deep link flashes amount box', await ev(`document.querySelector('.amount-box').classList.contains('flash')`), true);
-  check('deep link keeps data', await txCount(), 8);
+  check('deep link keeps data', await txCount(), 9);
 
   /* 13. PIN lock */
   const enterPin = async pin => {
@@ -299,13 +334,100 @@ try {
   check('correct pin unlocks', await ev(`document.getElementById('lockScreen').hidden`), true);
 
   await ev(`document.getElementById('settingsBtn').click()`);
-  await sleep(150);
+  await sleep(450); /* let the settings sheet finish its slide-up animation */
   await ev(`document.getElementById('lockBtn').click()`);
   await sleep(250);
   await enterPin('1234');
-  check('lock disabled again', await ev(`!JSON.parse(localStorage.getItem('daftar-hazine-v1')).pinHash`), true);
+  let disabled = false;
+  for (let i = 0; i < 40 && !disabled; i++) {
+    try { disabled = await ev(`!JSON.parse(localStorage.getItem('daftar-hazine-v1')).pinHash`); } catch (e) {}
+    if (!disabled) await sleep(150);
+  }
+  check('lock disabled again', disabled, true);
 
-  /* 14. no JS errors during the whole run */
+  /* 14. Face ID (WebAuthn with a virtual authenticator) */
+  const realClick = async sel => {
+    const p = JSON.parse(await ev(`(() => { const el = document.querySelector('${sel}'); el.scrollIntoView({block:'center'}); const r = el.getBoundingClientRect(); return JSON.stringify({x: Math.round(r.x + r.width/2), y: Math.round(r.y + r.height/2)}); })()`));
+    const hit = await ev(`(() => { const el = document.querySelector('${sel}'); const r = el.getBoundingClientRect(); const t = document.elementFromPoint(r.x + r.width/2, r.y + r.height/2); return (t === el || el.contains(t)) ? 'HIT' : ('BLOCKED:' + (t ? (t.id || t.tagName + '.' + String(t.className).slice(0,40)) : 'none')); })()`);
+    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: p.x, y: p.y });
+    await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: p.x, y: p.y, button: 'left', clickCount: 1 });
+    await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: p.x, y: p.y, button: 'left', clickCount: 1 });
+    if (hit !== 'HIT') console.log('  realClick ' + sel + ' -> ' + hit);
+  };
+  await send('WebAuthn.enable');
+  await send('WebAuthn.addVirtualAuthenticator', { options: {
+    protocol: 'ctap2', transport: 'internal',
+    hasResidentKey: true, hasUserVerification: true,
+    isUserVerified: true, automaticPresenceSimulation: true
+  } });
+
+  await ev(`document.getElementById('settingsBtn').click()`);
+  await sleep(450); /* wait for the sheet animation before hitting the button */
+  await realClick('#bioBtn');
+  let faceSetup = false;
+  for (let i = 0; i < 40 && !faceSetup; i++) {
+    try { faceSetup = await ev(`!!JSON.parse(localStorage.getItem('daftar-hazine-v1')).bioId`); } catch (e) {}
+    if (!faceSetup) await sleep(150);
+  }
+  check('face id credential saved', faceSetup, true);
+  check('face id recovery shown', await ev(`!document.getElementById('lockScreen').hidden && !document.getElementById('recoveryBox').hidden`), true);
+  await ev(`document.getElementById('recDoneBtn').click()`);
+  await sleep(250);
+  check('face id setup finished', await ev(`document.getElementById('lockScreen').hidden`), true);
+
+  /* locked screen offers Face ID */
+  await send('Page.navigate', { url: 'http://localhost:' + PORT + '/index.html' });
+  let booted4 = false;
+  for (let i = 0; i < 80 && !booted4; i++) {
+    try { booted4 = (await ev(`document.querySelectorAll('#catChips .chip').length`)) > 0; }
+    catch (e) {}
+    if (!booted4) await sleep(250);
+  }
+  check('locked when only face id set', await ev(`!document.getElementById('lockScreen').hidden`), true);
+  let faceBtn = false;
+  for (let i = 0; i < 40 && !faceBtn; i++) {
+    try { faceBtn = await ev(`!document.getElementById('bioUnlockBtn').hidden`); } catch (e) {}
+    if (!faceBtn) await sleep(150);
+  }
+  check('face id button visible', faceBtn, true);
+  await realClick('#bioUnlockBtn');
+  let faceUnlocked = false;
+  for (let i = 0; i < 50 && !faceUnlocked; i++) {
+    try { faceUnlocked = await ev(`document.getElementById('lockScreen').hidden`); } catch (e) {}
+    if (!faceUnlocked) await sleep(150);
+  }
+  check('face id unlocks', faceUnlocked, true);
+
+  /* deep link + face id: unlock, then straight into the form */
+  await send('Page.navigate', { url: 'http://localhost:' + PORT + '/index.html?add=1' });
+  let booted5 = false;
+  for (let i = 0; i < 80 && !booted5; i++) {
+    try { booted5 = (await ev(`document.querySelectorAll('#catChips .chip').length`)) > 0; }
+    catch (e) {}
+    if (!booted5) await sleep(250);
+  }
+  check('deep link locked first', await ev(`!document.getElementById('lockScreen').hidden`), true);
+  await realClick('#bioUnlockBtn');
+  let faceUnlocked2 = false;
+  for (let i = 0; i < 50 && !faceUnlocked2; i++) {
+    try { faceUnlocked2 = await ev(`document.getElementById('lockScreen').hidden`); } catch (e) {}
+    if (!faceUnlocked2) await sleep(150);
+  }
+  check('deep link face unlock', faceUnlocked2, true);
+  await sleep(900);
+  check('deep link flashes after face unlock', await ev(`document.querySelector('.amount-box').classList.contains('flash')`), true);
+
+  await ev(`document.getElementById('settingsBtn').click()`);
+  await sleep(450);
+  await realClick('#bioBtn');
+  let faceOff = false;
+  for (let i = 0; i < 30 && !faceOff; i++) {
+    try { faceOff = await ev(`!JSON.parse(localStorage.getItem('daftar-hazine-v1')).bioId`); } catch (e) {}
+    if (!faceOff) await sleep(150);
+  }
+  check('face id disabled again', faceOff, true);
+
+  /* 15. no JS errors during the whole run */
   check('no page errors', pageErrors, []);
 
   console.log(failures ? '\n' + failures + ' E2E TEST(S) FAILED' : '\nall e2e tests passed');

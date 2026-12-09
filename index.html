@@ -18,6 +18,7 @@
   --accent:#4f46e5; --accent-soft:#eef2ff; --accent-contrast:#ffffff;
   --expense:#dc2626; --expense-soft:#fef2f2;
   --income:#059669; --income-soft:#ecfdf5;
+  --saving:#d97706; --saving-soft:#fffbeb;
   --track:#eef1f6; --shadow:0 1px 3px rgba(15,23,42,.07), 0 8px 24px rgba(15,23,42,.05);
   --glass:rgba(242,244,249,.88);
 }
@@ -27,6 +28,7 @@
     --accent:#818cf8; --accent-soft:#1e2547; --accent-contrast:#0b1220;
     --expense:#f87171; --expense-soft:#2a1618;
     --income:#34d399; --income-soft:#0f2a20;
+    --saving:#fbbf24; --saving-soft:#2a1e07;
     --track:#1c2740; --shadow:0 1px 3px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.25);
     --glass:rgba(11,18,32,.88);
   }
@@ -36,6 +38,7 @@
   --accent:#818cf8; --accent-soft:#1e2547; --accent-contrast:#0b1220;
   --expense:#f87171; --expense-soft:#2a1618;
   --income:#34d399; --income-soft:#0f2a20;
+    --saving:#fbbf24; --saving-soft:#2a1e07;
   --track:#1c2740; --shadow:0 1px 3px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.25);
   --glass:rgba(11,18,32,.88);
 }
@@ -82,12 +85,13 @@ header{
   height:30px;padding:0 10px;font-size:12.5px;font-weight:700;cursor:pointer}
 
 /* ---------- summary ---------- */
-.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:10px}
+.summary{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin-top:10px}
 .s-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:11px 10px;box-shadow:var(--shadow);text-align:center;min-width:0}
 .s-label{font-size:11.5px;color:var(--muted);font-weight:600;margin-bottom:3px}
 .s-val{font-size:15.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .s-card.income .s-val{color:var(--income)}
 .s-card.expense .s-val{color:var(--expense)}
+.s-card.saving .s-val{color:var(--saving)}
 .s-card.balance .s-val{color:var(--accent)}
 .s-card.balance.neg .s-val{color:var(--expense)}
 
@@ -124,6 +128,7 @@ header{
 .chip:active{transform:scale(.95)}
 .chips.expense .chip.on{background:var(--expense-soft);border-color:var(--expense);color:var(--expense)}
 .chips.income .chip.on{background:var(--income-soft);border-color:var(--income);color:var(--income)}
+.chips.saving .chip.on{background:var(--saving-soft);border-color:var(--saving);color:var(--saving)}
 .form-row{display:flex;gap:9px;margin-top:13px}
 .field{display:flex;flex-direction:column;gap:5px;min-width:0}
 .field>span{font-size:12px;font-weight:700;color:var(--muted)}
@@ -141,6 +146,7 @@ header{
 .btn-primary:active{transform:scale(.98)}
 .btn-primary.expense-mode{background:var(--expense);box-shadow:0 6px 18px rgba(220,38,38,.3)}
 .btn-primary.income-mode{background:var(--income);box-shadow:0 6px 18px rgba(5,150,105,.3)}
+.btn-primary.saving-mode{background:var(--saving);box-shadow:0 6px 18px rgba(217,119,6,.3)}
 .btn-ghost{
   border:1.5px solid var(--border);background:var(--card);border-radius:14px;
   height:52px;padding:0 18px;font-weight:700;cursor:pointer;color:var(--muted)}
@@ -187,6 +193,7 @@ header{
 .r-amt{font-size:14.5px;font-weight:800;white-space:nowrap;text-align:left}
 .r-amt.expense{color:var(--expense)}
 .r-amt.income{color:var(--income)}
+.r-amt.saving{color:var(--saving)}
 .r-acts{display:flex;gap:4px;flex:0 0 auto}
 .r-acts button{
   width:36px;height:36px;border-radius:10px;border:none;background:transparent;
@@ -227,6 +234,14 @@ footer.note{text-align:center;color:var(--muted);font-size:12px;margin-top:22px}
 .lock-link{
   margin-top:12px;background:none;border:none;color:var(--accent);
   font-size:13.5px;font-weight:700;cursor:pointer;min-height:44px;width:100%}
+.bio-btn{
+  display:block;width:100%;min-height:54px;margin-bottom:16px;
+  border:none;border-radius:16px;background:var(--accent);color:#fff;
+  font-size:16px;font-weight:800;cursor:pointer;
+  box-shadow:0 6px 18px rgba(79,70,229,.32);transition:.1s}
+.bio-btn:active{transform:scale(.96)}
+.bio-btn[hidden]{display:none}
+.lock-screen.no-pin[data-mode="unlock"] .keypad{display:none}
 .lock-screen.cooling .keypad button{opacity:.35;pointer-events:none}
 .lock-screen[data-mode="showRec"] .keypad,
 .lock-screen[data-mode="showRec"] .lock-dots,
@@ -319,6 +334,7 @@ footer.note{text-align:center;color:var(--muted);font-size:12px;margin-top:22px}
   <section class="summary">
     <div class="s-card income"><div class="s-label">درآمد</div><div class="s-val" id="sumIn">۰</div></div>
     <div class="s-card expense"><div class="s-label">هزینه</div><div class="s-val" id="sumOut">۰</div></div>
+    <div class="s-card saving"><div class="s-label">پس‌انداز</div><div class="s-val" id="sumSav">۰</div></div>
     <div class="s-card balance" id="balCard"><div class="s-label">مانده</div><div class="s-val" id="sumBal">۰</div></div>
   </section>
 
@@ -368,6 +384,7 @@ footer.note{text-align:center;color:var(--muted);font-size:12px;margin-top:22px}
       <button class="fchip on" data-f="all">همه</button>
       <button class="fchip" data-f="expense">هزینه</button>
       <button class="fchip" data-f="income">درآمد</button>
+      <button class="fchip" data-f="saving">پس‌انداز</button>
     </div>
     <div id="list"></div>
   </section>
@@ -401,6 +418,10 @@ footer.note{text-align:center;color:var(--muted);font-size:12px;margin-top:22px}
       <button class="set-btn" id="lockBtn">فعال‌سازی</button>
     </div>
     <div class="set-row">
+      <span>قفل با Face ID</span>
+      <button class="set-btn" id="bioBtn">در حال بررسی...</button>
+    </div>
+    <div class="set-row">
       <span>خروجی اکسل (CSV)</span>
       <button class="set-btn" id="csvBtn">دریافت فایل</button>
     </div>
@@ -429,6 +450,7 @@ footer.note{text-align:center;color:var(--muted);font-size:12px;margin-top:22px}
   <div class="lock-box">
     <div class="lock-ico">🔒</div>
     <div class="lock-title" id="lockTitle">رمز عبور را وارد کن</div>
+    <button type="button" class="bio-btn" id="bioUnlockBtn" hidden>🙂 باز کردن با Face ID</button>
     <div class="lock-dots" id="lockDots"><i></i><i></i><i></i><i></i></div>
     <div class="lock-msg" id="lockMsg"></div>
     <div class="keypad" id="keypad">
@@ -488,28 +510,42 @@ var CATS = {
   income: [
     {id:'content',  name:'تولید محتوا', emoji:'🎬'},
     {id:'vpn',      name:'VPN',         emoji:'🛡️'},
-    {id:'savingsI', name:'پس‌انداز',    emoji:'🐷'},
     {id:'otherI',   name:'دیگر',        emoji:'💰'}
+  ],
+  saving: [
+    {id:'savings',  name:'پس‌انداز',    emoji:'🐷'}
   ]
 };
-var ALL = CATS.expense.concat(CATS.income);
+var ALL = CATS.expense.concat(CATS.income, CATS.saving);
 var CAT_MAP = {};
 ALL.forEach(function(c){ CAT_MAP[c.id] = c; });
 var COLORS = ['#f97316','#8b5cf6','#06b6d4','#f59e0b','#ec4899','#14b8a6',
               '#6366f1','#84cc16','#ef4444','#eab308','#a855f7','#0ea5e9'];
 
+/* قدیمی‌ها پس‌انداز را داخل درآمد ذخیره کرده‌اند — به بخش جدا منتقل می‌شود */
+function migrateTxs(txs){
+  txs.forEach(function(t){
+    if(t.category === 'savingsI'){
+      t.category = 'savings';
+      if(t.type === 'income') t.type = 'saving';
+    }
+  });
+  return txs;
+}
 function loadState(){
   try{
     var raw = localStorage.getItem(STORE);
     if(raw){
       var s = JSON.parse(raw);
       if(s && Array.isArray(s.txs)){
-        return {txs:s.txs, currency:s.currency||'تومان', theme:s.theme||'auto',
-                pinHash:s.pinHash||null, recoveryHash:s.recoveryHash||null};
+        return {txs:migrateTxs(s.txs), currency:s.currency||'تومان', theme:s.theme||'auto',
+                pinHash:s.pinHash||null, recoveryHash:s.recoveryHash||null,
+                bioId:s.bioId||null, bioPub:s.bioPub||null};
       }
     }
   }catch(e){}
-  return {txs:[], currency:'تومان', theme:'auto', pinHash:null, recoveryHash:null};
+  return {txs:[], currency:'تومان', theme:'auto',
+          pinHash:null, recoveryHash:null, bioId:null, bioPub:null};
 }
 var state = loadState();
 function saveState(){
@@ -631,12 +667,16 @@ function renderChips(){
     '<div class="cat-group-title">هزینه‌ها</div>' +
     '<div class="chips expense">' + CATS.expense.map(chipHTML).join('') + '</div>' +
     '<div class="cat-group-title">درآمد</div>' +
-    '<div class="chips income">' + CATS.income.map(chipHTML).join('') + '</div>';
+    '<div class="chips income">' + CATS.income.map(chipHTML).join('') + '</div>' +
+    '<div class="cat-group-title">پس‌انداز</div>' +
+    '<div class="chips saving">' + CATS.saving.map(chipHTML).join('') + '</div>';
 }
+var TYPE_FA = {expense:'هزینه', income:'درآمد', saving:'پس‌انداز'};
 function setMode(t){
   formType = t;
-  submitBtn.textContent = (editingId ? 'ذخیره تغییرات' : 'افزودن ' + (t === 'expense' ? 'هزینه' : 'درآمد'));
-  submitBtn.className = 'btn-primary ' + (t === 'expense' ? 'expense-mode' : 'income-mode');
+  submitBtn.textContent = (editingId ? 'ذخیره تغییرات' : 'افزودن ' + (TYPE_FA[t] || 'هزینه'));
+  submitBtn.className = 'btn-primary ' + (t === 'expense' ? 'expense-mode' :
+                        (t === 'saving' ? 'saving-mode' : 'income-mode'));
 }
 function setFormType(t){
   formCat = null;
@@ -648,8 +688,10 @@ chipsEl.addEventListener('click', function(e){
   if(!b) return;
   formCat = (formCat === b.dataset.cat) ? null : b.dataset.cat;
   if(formCat){
-    var isIncome = CATS.income.some(function(c){ return c.id === formCat; });
-    setMode(isIncome ? 'income' : 'expense');
+    var t = 'expense';
+    if(CATS.income.some(function(c){ return c.id === formCat; })) t = 'income';
+    else if(CATS.saving.some(function(c){ return c.id === formCat; })) t = 'saving';
+    setMode(t);
   }
   renderChips();
 });
@@ -680,19 +722,25 @@ function visibleTxs(){
   });
 }
 function totals(list){
-  var inc = 0, exp = 0;
-  list.forEach(function(t){ if(t.type === 'income') inc += t.amount; else exp += t.amount; });
-  return {inc:inc, exp:exp, bal:inc - exp};
+  var inc = 0, exp = 0, sav = 0;
+  list.forEach(function(t){
+    if(t.type === 'income') inc += t.amount;
+    else if(t.type === 'saving') sav += t.amount;
+    else exp += t.amount;
+  });
+  return {inc:inc, exp:exp, sav:sav, bal:inc - exp};
 }
 
 function renderSummary(){
   var t = totals(monthTxs());
   $('sumIn').textContent = fmtShort(t.inc);
   $('sumOut').textContent = fmtShort(t.exp);
+  $('sumSav').textContent = fmtShort(t.sav);
   $('sumBal').textContent = (t.bal < 0 ? '−' : '') + fmtShort(Math.abs(t.bal));
   $('balCard').classList.toggle('neg', t.bal < 0);
   $('sumIn').title = fmt(t.inc) + ' ' + state.currency;
   $('sumOut').title = fmt(t.exp) + ' ' + state.currency;
+  $('sumSav').title = fmt(t.sav) + ' ' + state.currency;
   $('sumBal').title = fmt(t.bal) + ' ' + state.currency;
 }
 
@@ -756,7 +804,7 @@ function renderList(){
       '<span class="day-net" style="color:' + (net < 0 ? 'var(--expense)' : 'var(--income)') + '">' + netTxt + '</span></div>';
     var rows = items.map(function(t){
       var c = CAT_MAP[t.category] || {name:'سایر', emoji:'📦'};
-      var sign = t.type === 'expense' ? '−' : '+';
+      var sign = t.type === 'expense' ? '−' : (t.type === 'saving' ? '' : '+');
       return '<div class="row' + (editingId === t.id ? ' editing' : '') + '" data-id="' + t.id + '">' +
         '<div class="r-emoji">' + c.emoji + '</div>' +
         '<div class="r-mid"><div class="r-title">' + esc(c.name) + '</div>' +
@@ -823,7 +871,8 @@ $('txForm').addEventListener('submit', function(e){
       id: uid(), type: formType, amount: amount, category: formCat,
       date: date, note: note, createdAt: Date.now()
     });
-    toast(formType === 'expense' ? 'هزینه ثبت شد ✓' : 'درآمد ثبت شد ✓');
+    toast(formType === 'saving' ? 'پس‌انداز ثبت شد ✓' :
+          (formType === 'expense' ? 'هزینه ثبت شد ✓' : 'درآمد ثبت شد ✓'));
     // jump to the month of the new tx so the user sees it
     var d = parseISO(date), v = pParts(view), n = pParts(d);
     if(v.y !== n.y || v.m !== n.m) view = firstOfMonth(d);
@@ -984,7 +1033,7 @@ $('csvBtn').addEventListener('click', function(){
     var c = CAT_MAP[t.category];
     rows.push([
       t.date,
-      t.type === 'expense' ? 'هزینه' : 'درآمد',
+      TYPE_FA[t.type] || 'سایر',
       c ? c.name : 'سایر',
       t.amount,
       (t.note || '').replace(/"/g,'""')
@@ -1012,7 +1061,7 @@ $('importFile').addEventListener('change', function(e){
       var s = parsed && parsed.data ? parsed.data : parsed;
       if(!s || !Array.isArray(s.txs)) throw new Error('bad');
       if(!confirm('داده‌های فعلی با محتوای فایل جایگزین شود؟')) return;
-      state.txs = s.txs;
+      state.txs = migrateTxs(s.txs);
       if(s.currency) state.currency = s.currency;
       if(s.theme) state.theme = s.theme;
       saveState(); applyTheme();
@@ -1039,7 +1088,7 @@ $('clearBtn').addEventListener('click', function(){
 
 /* ================= pin lock ================= */
 var lockScreen=$('lockScreen'), lockDots=$('lockDots'), lockMsg=$('lockMsg'), lockTitle=$('lockTitle');
-var pinBuf='', pinTries=0, lockTemp=null, cooldownTimer=null, pendingAdd=false, lockCode='';
+var pinBuf='', pinTries=0, lockTemp=null, cooldownTimer=null, pendingAdd=false, lockCode='', bioAvailable=false;
 
 /* one-way hash so the PIN itself is never stored in readable form */
 function hashVal(s){
@@ -1066,6 +1115,8 @@ function showLock(mode, title){
   $('recoveryBox').hidden = (mode!=='showRec');
   $('recoveryEntry').hidden = true;
   $('forgotBtn').hidden = (mode!=='unlock');
+  $('bioUnlockBtn').hidden = !(mode==='unlock' && state.bioId && bioAvailable);
+  lockScreen.classList.toggle('no-pin', !state.pinHash);
   lockScreen.hidden=false;
   document.body.classList.add('locked');
 }
@@ -1125,21 +1176,27 @@ function handlePin(){
     }else{ failAttempt(); }
   }
 }
-function saveNewLock(){
-  state.pinHash=hashVal(lockTemp);
-  lockTemp=null;
+function makeRecoveryCode(){
   var chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789', out='';
   try{
     var arr=new Uint8Array(8);
     (window.crypto||window.msCrypto).getRandomValues(arr);
     for(var i=0;i<8;i++) out+=chars[arr[i]%chars.length];
   }catch(e){ out=Math.random().toString(36).slice(2,10).toUpperCase(); }
-  lockCode=out.slice(0,4)+'-'+out.slice(4);
+  return out.slice(0,4)+'-'+out.slice(4);
+}
+function showRecoveryOnce(){
+  lockCode=makeRecoveryCode();
   state.recoveryHash=hashVal(lockCode);
   saveState();
   refreshLockBtn();
   showLock('showRec','کد بازیابی را ذخیره کن');
   $('recCode').textContent=lockCode;
+}
+function saveNewLock(){
+  state.pinHash=hashVal(lockTemp);
+  lockTemp=null;
+  showRecoveryOnce();
 }
 
 $('keypad').addEventListener('click', function(e){
@@ -1193,6 +1250,183 @@ $('lockBtn').addEventListener('click', function(){
   }
 });
 
+/* ================= Face ID (WebAuthn) ================= */
+function checkBio(){
+  try{
+    if(!window.PublicKeyCredential || !PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable){
+      return Promise.resolve(false);
+    }
+    return PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().catch(function(){ return false; });
+  }catch(e){ return Promise.resolve(false); }
+}
+function refreshBioUI(){
+  var b=$('bioBtn');
+  if(!bioAvailable){ b.textContent='در دسترس نیست'; return; }
+  b.textContent = state.bioId ? 'غیرفعال کردن' : 'فعال‌سازی';
+}
+function bufToB64url(buf){
+  var bytes=new Uint8Array(buf), b='';
+  for(var i=0;i<bytes.length;i++) b+=String.fromCharCode(bytes[i]);
+  return btoa(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+function b64urlToBuf(s){
+  s=String(s).replace(/-/g,'+').replace(/_/g,'/');
+  while(s.length%4) s+='=';
+  var bin=atob(s), out=new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++) out[i]=bin.charCodeAt(i);
+  return out;
+}
+function sha256(buf){ return crypto.subtle.digest('SHA-256', buf); }
+/* WebAuthn ECDSA signatures are ASN.1 DER; WebCrypto wants raw r||s (P1363) */
+function derToRaw(sig){
+  try{
+    if(sig[0] !== 0x30) return null;
+    var idx = 2;
+    if(sig[1] & 0x80) idx += (sig[1] & 0x7f);
+    if(sig[idx] !== 0x02) return null;
+    var rLen = sig[idx+1], r = sig.slice(idx+2, idx+2+rLen);
+    idx = idx + 2 + rLen;
+    if(sig[idx] !== 0x02) return null;
+    var sLen = sig[idx+1], s = sig.slice(idx+2, idx+2+sLen);
+    function pad(a){
+      while(a.length > 1 && a[0] === 0) a = a.slice(1);
+      if(a.length > 32) return null;
+      var out = new Uint8Array(32);
+      out.set(a, 32 - a.length);
+      return out;
+    }
+    var rp = pad(r), sp = pad(s);
+    if(!rp || !sp) return null;
+    var out = new Uint8Array(64);
+    out.set(rp, 0); out.set(sp, 32);
+    return out;
+  }catch(e){ return null; }
+}
+function importPub(b64){
+  var spki=b64urlToBuf(b64);
+  return crypto.subtle.importKey('spki', spki, {name:'ECDSA', namedCurve:'P-256'}, false, ['verify'])
+    .then(function(key){ return {key:key, alg:'ECDSA'}; }, function(){
+      return crypto.subtle.importKey('spki', spki, {name:'RSASSA-PKCS1-v1_5'}, false, ['verify'])
+        .then(function(key){ return {key:key, alg:'RSASSA'}; });
+    });
+}
+var lastChallenge='';
+function verifyAssertion(cred){
+  try{
+    var resp=cred.response;
+    var clientData=JSON.parse(new TextDecoder().decode(resp.clientDataJSON));
+    if(clientData.type!=='webauthn.get') return Promise.resolve(false);
+    if(clientData.origin!==location.origin) return Promise.resolve(false);
+    if(clientData.challenge!==lastChallenge) return Promise.resolve(false);
+    var authData=new Uint8Array(resp.authenticatorData);
+    if(authData.length<37) return Promise.resolve(false);
+    var flags=authData[32];
+    if(!(flags & 0x01) || !(flags & 0x04)) return Promise.resolve(false); /* UP + UV */
+    if(!state.bioPub) return Promise.resolve(true);
+    var sig=new Uint8Array(resp.signature);
+    return sha256(new TextEncoder().encode(location.hostname)).then(function(rpHash){
+      var rp=new Uint8Array(rpHash);
+      for(var i=0;i<32;i++) if(rp[i]!==authData[i]) return false;
+      return sha256(resp.clientDataJSON).then(function(cdHash){
+        var data=new Uint8Array(authData.length+32);
+        data.set(authData,0);
+        data.set(new Uint8Array(cdHash), authData.length);
+        return importPub(state.bioPub).then(function(k){
+          if(k.alg === 'ECDSA'){
+            return Promise.resolve(crypto.subtle.verify({name:'ECDSA', hash:'SHA-256'}, k.key, sig, data))
+              .then(function(ok){
+                if(ok) return true;
+                var raw = derToRaw(sig);
+                if(!raw) return false;
+                return crypto.subtle.verify({name:'ECDSA', hash:'SHA-256'}, k.key, raw, data);
+              });
+          }
+          return crypto.subtle.verify({name:'RSASSA-PKCS1-v1_5'}, k.key, sig, data);
+        }).catch(function(){ return false; });
+      });
+    });
+  }catch(e){ return Promise.resolve(false); }
+}
+function bioUnlocked(){
+  pinTries=0;
+  hideLock();
+  toast('خوش اومدی ✓');
+  if(pendingAdd){ pendingAdd=false; runDeepLink(); }
+}
+function tryBioUnlock(){
+  if(!(state.bioId && bioAvailable)) return;
+  if(!navigator.credentials || !navigator.credentials.get) return;
+  var challenge=new Uint8Array(32);
+  (window.crypto||window.msCrypto).getRandomValues(challenge);
+  lastChallenge=bufToB64url(challenge);
+  navigator.credentials.get({publicKey:{
+    challenge: challenge,
+    allowCredentials:[{id:b64urlToBuf(state.bioId), type:'public-key'}],
+    userVerification:'required',
+    timeout:60000
+  }}).then(function(cred){
+    if(!cred) return;
+    verifyAssertion(cred).then(function(ok){
+      if(ok) bioUnlocked();
+      else toast('تأیید Face ID ناموفق بود');
+    });
+  }).catch(function(err){
+    if(err && err.name && err.name!=='NotAllowedError'){
+      toast('Face ID در دسترس نیست — از رمز استفاده کن');
+    }
+  });
+}
+function createBio(){
+  try{
+    var userId=new Uint8Array(16), challenge=new Uint8Array(32);
+    (window.crypto||window.msCrypto).getRandomValues(userId);
+    (window.crypto||window.msCrypto).getRandomValues(challenge);
+    navigator.credentials.create({publicKey:{
+      rp:{name:'دفتر هزینه من'},
+      user:{id:userId, name:'dav-'+Date.now(), displayName:'قفل دفتر هزینه'},
+      challenge:challenge,
+      pubKeyCredParams:[{type:'public-key', alg:-7},{type:'public-key', alg:-257}],
+      timeout:60000,
+      attestation:'none',
+      authenticatorSelection:{authenticatorAttachment:'platform', userVerification:'required', residentKey:'preferred'}
+    }}).then(function(cred){
+      if(!cred) return;
+      state.bioId=bufToB64url(cred.rawId);
+      var pub=null;
+      try{ if(cred.response && cred.response.getPublicKey) pub=bufToB64url(cred.response.getPublicKey()); }catch(e){}
+      state.bioPub=pub;
+      saveState();
+      refreshBioUI();
+      if(!state.recoveryHash){ showRecoveryOnce(); }
+      else{ toast('Face ID فعال شد ✓'); }
+    }).catch(function(){
+      toast('Face ID فعال نشد (لغو شد یا در دسترس نیست)');
+    });
+  }catch(e){ toast('Face ID در دسترس نیست'); }
+}
+$('bioBtn').addEventListener('click', function(){
+  closeSheet();
+  checkBio().then(function(av){
+    bioAvailable=av;
+    if(!av){ refreshBioUI(); toast('Face ID در این مرورگر در دسترس نیست'); return; }
+    if(state.bioId){
+      state.bioId=null; state.bioPub=null;
+      saveState(); refreshBioUI();
+      toast('Face ID غیرفعال شد');
+      return;
+    }
+    createBio();
+  });
+});
+$('bioUnlockBtn').addEventListener('click', tryBioUnlock);
+checkBio().then(function(av){
+  bioAvailable=av;
+  refreshBioUI();
+  if(!lockScreen.hidden && lockScreen.dataset.mode==='unlock'){
+    $('bioUnlockBtn').hidden = !(state.bioId && bioAvailable);
+  }
+});
+
 /* re-lock after the app has been in the background for over a minute */
 var hiddenAt=0;
 document.addEventListener('visibilitychange', function(){
@@ -1225,7 +1459,9 @@ applyTheme();
 setFormType('expense');
 render();
 refreshLockBtn();
-if(state.pinHash){ showLock('unlock','رمز عبور را وارد کن'); }
+if(state.pinHash || state.bioId){
+  showLock('unlock', state.pinHash ? 'رمز عبور را وارد کن' : 'Face ID را تأیید کن');
+}
 
 function runDeepLink(){
   setTimeout(function(){
@@ -1239,7 +1475,7 @@ function runDeepLink(){
 /* deep link: ?add=1 opens straight into the entry form (used by the iOS Shortcut) */
 if (/[?&]add=1(&|$)/.test(location.search)) {
   resetForm();
-  if(state.pinHash){ pendingAdd = true; }
+  if(state.pinHash || state.bioId){ pendingAdd = true; }
   else { runDeepLink(); }
 }
 
