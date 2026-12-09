@@ -12,10 +12,6 @@
 <meta name="apple-mobile-web-app-title" content="دفتر هزینه">
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
-<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&display=swap"></noscript>
 <style>
 :root{
   --bg:#f2f4f9; --card:#ffffff; --text:#111827; --muted:#6b7280; --border:#e5e7eb;
@@ -46,11 +42,12 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0}
 body{
-  font-family:"Vazirmatn",Tahoma,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Tahoma,"Helvetica Neue",Arial,sans-serif;
   background:var(--bg); color:var(--text); font-size:15px; line-height:1.6;
   padding-bottom:calc(48px + env(safe-area-inset-bottom));
   -webkit-font-smoothing:antialiased;
 }
+body.locked{overflow:hidden}
 button,input,select{font-family:inherit;font-size:inherit;color:inherit}
 .wrap{max-width:560px;margin:0 auto;padding:0 14px}
 
@@ -205,6 +202,49 @@ header{
   cursor:pointer;font-size:14px;min-height:46px}
 footer.note{text-align:center;color:var(--muted);font-size:12px;margin-top:22px}
 
+/* ---------- lock screen ---------- */
+.lock-screen{
+  position:fixed;inset:0;z-index:100;background:var(--bg);
+  display:flex;align-items:center;justify-content:center;padding:26px;animation:fadein .2s ease}
+.lock-screen[hidden]{display:none}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+.lock-\boxed{width:100%;max-width:320px;text-align:center}
+.lock-ico{font-size:44px}
+.lock-title{font-size:17px;font-weight:800;margin:8px 0 20px}
+.lock-dots{display:flex;gap:14px;justify-content:center;margin-bottom:8px}
+.lock-dots i{width:14px;height:14px;border-radius:50%;border:2px solid var(--muted);transition:.15s}
+.lock-dots i.on{background:var(--accent);border-color:var(--accent);transform:scale(1.15)}
+.lock-dots.shake{animation:shake .35s}
+@keyframes shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.lock-msg{min-height:24px;font-size:13.5px;font-weight:700;color:var(--expense);margin-bottom:4px}
+.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:4px}
+.keypad button{
+  height:58px;border-radius:16px;border:1px solid var(--border);background:var(--card);
+  font-size:22px;font-weight:700;cursor:pointer;color:var(--text);transition:.1s}
+.keypad button:active{background:var(--accent-soft);transform:scale(.95)}
+.keypad .key-fn{background:transparent;border-color:transparent;font-size:19px}
+.keypad .key-blank{visibility:hidden;pointer-events:none}
+.lock-link{
+  margin-top:12px;background:none;border:none;color:var(--accent);
+  font-size:13.5px;font-weight:700;cursor:pointer;min-height:44px;width:100%}
+.lock-screen.cooling .keypad button{opacity:.35;pointer-events:none}
+.lock-screen[data-mode="showRec"] .keypad,
+.lock-screen[data-mode="showRec"] .lock-dots,
+.lock-screen[data-mode="showRec"] .lock-link{display:none}
+.recovery{
+  margin-top:12px;background:var(--card);border:1px solid var(--border);
+  border-radius:16px;padding:16px;text-align:center}
+.rec-label{font-size:13px;font-weight:700;color:var(--muted);margin-bottom:8px}
+.rec-code{
+  font-size:24px;font-weight:800;letter-spacing:3px;direction:ltr;
+  margin-bottom:14px;color:var(--accent);word-break:break-all}
+.recovery input{
+  width:100%;border:1.5px solid var(--border);background:var(--track);border-radius:11px;
+  padding:12px;text-align:center;font-size:18px;letter-spacing:2px;outline:none;
+  margin-bottom:12px;text-transform:uppercase;direction:ltr}
+.recovery .set-btn{width:100%;margin-bottom:8px}
+.recovery .btn-primary{height:46px;width:100%}
+
 /* ---------- sheet ---------- */
 .overlay{
   position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:50;
@@ -241,7 +281,7 @@ footer.note{text-align:center;color:var(--muted);font-size:12px;margin-top:22px}
 .banner .b-close{border:none;background:transparent;font-size:17px;cursor:pointer;color:var(--muted);padding:0 4px}
 #toast{
   position:fixed;left:50%;transform:translateX(-50%) translateY(20px);
-  bottom:calc(24px + env(safe-area-inset-bottom));z-index:70;
+  bottom:calc(24px + env(safe-area-inset-bottom));z-index:110;
   background:#111827;color:#fff;border-radius:14px;padding:12px 18px;
   font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:.25s;
   display:flex;align-items:center;gap:12px;max-width:90vw;box-shadow:0 10px 30px rgba(0,0,0,.35)}
@@ -357,6 +397,10 @@ footer.note{text-align:center;color:var(--muted);font-size:12px;margin-top:22px}
       </select>
     </div>
     <div class="set-row">
+      <span>قفل برنامه (رمز ۴ رقمی)</span>
+      <button class="set-btn" id="lockBtn">فعال‌سازی</button>
+    </div>
+    <div class="set-row">
       <span>خروجی اکسل (CSV)</span>
       <button class="set-btn" id="csvBtn">دریافت فایل</button>
     </div>
@@ -377,6 +421,43 @@ footer.note{text-align:center;color:var(--muted);font-size:12px;margin-top:22px}
       <b>افزودن به صفحه اصلی آیفون:</b> در سافاری دکمه اشتراک‌گذاری ↗ را بزنید و
       «افزودن به صفحه اصلی» را انتخاب کنید. بعد از آن اپ کنار بقیه اپ‌هایتان باز می‌شود
       و اطلاعاتش همان‌جا (روی گوشی) می‌ماند.
+    </div>
+  </div>
+</div>
+
+<div class="lock-screen" id="lockScreen" hidden data-mode="unlock">
+  <div class="lock-box">
+    <div class="lock-ico">🔒</div>
+    <div class="lock-title" id="lockTitle">رمز عبور را وارد کن</div>
+    <div class="lock-dots" id="lockDots"><i></i><i></i><i></i><i></i></div>
+    <div class="lock-msg" id="lockMsg"></div>
+    <div class="keypad" id="keypad">
+      <button type="button" data-k="1">۱</button>
+      <button type="button" data-k="2">۲</button>
+      <button type="button" data-k="3">۳</button>
+      <button type="button" data-k="4">۴</button>
+      <button type="button" data-k="5">۵</button>
+      <button type="button" data-k="6">۶</button>
+      <button type="button" data-k="7">۷</button>
+      <button type="button" data-k="8">۸</button>
+      <button type="button" data-k="9">۹</button>
+      <button type="button" class="key-fn" data-k="del" aria-label="پاک کردن">⌫</button>
+      <button type="button" data-k="0">۰</button>
+      <button type="button" class="key-blank" tabindex="-1" aria-hidden="true">·</button>
+    </div>
+    <button type="button" class="lock-link" id="forgotBtn">رمز را فراموش کردم؟</button>
+
+    <div class="recovery" id="recoveryBox" hidden>
+      <div class="rec-label">این کد بازیابی را جایی امن ذخیره کن (اگر رمز را فراموش کردی):</div>
+      <div class="rec-code" id="recCode"></div>
+      <button type="button" class="set-btn" id="copyRecBtn">📋 کپی کد</button>
+      <button type="button" class="btn-primary" id="recDoneBtn">متوجه شدم، قفل فعال شد</button>
+    </div>
+
+    <div class="recovery" id="recoveryEntry" hidden>
+      <div class="rec-label">کد بازیابی خود را وارد کن:</div>
+      <input type="text" id="recInput" placeholder="XXXX-XXXX" autocomplete="off" spellcheck="false">
+      <button type="button" class="set-btn" id="recCheckBtn">بازیابی و برداشتن قفل</button>
     </div>
   </div>
 </div>
@@ -423,11 +504,12 @@ function loadState(){
     if(raw){
       var s = JSON.parse(raw);
       if(s && Array.isArray(s.txs)){
-        return {txs:s.txs, currency:s.currency||'تومان', theme:s.theme||'auto'};
+        return {txs:s.txs, currency:s.currency||'تومان', theme:s.theme||'auto',
+                pinHash:s.pinHash||null, recoveryHash:s.recoveryHash||null};
       }
     }
   }catch(e){}
-  return {txs:[], currency:'تومان', theme:'auto'};
+  return {txs:[], currency:'تومان', theme:'auto', pinHash:null, recoveryHash:null};
 }
 var state = loadState();
 function saveState(){
@@ -955,6 +1037,171 @@ $('clearBtn').addEventListener('click', function(){
   toast('همه داده‌ها پاک شد');
 });
 
+/* ================= pin lock ================= */
+var lockScreen=$('lockScreen'), lockDots=$('lockDots'), lockMsg=$('lockMsg'), lockTitle=$('lockTitle');
+var pinBuf='', pinTries=0, lockTemp=null, cooldownTimer=null, pendingAdd=false, lockCode='';
+
+/* one-way hash so the PIN itself is never stored in readable form */
+function hashVal(s){
+  var str='dk7:'+s, h1=0x811c9dc5, h2=0x9e3779b9;
+  for(var round=0; round<64; round++){
+    for(var i=0;i<str.length;i++){
+      var c=(str.charCodeAt(i)+round*7)>>>0;
+      h1=Math.imul(h1^c,0x01000193)>>>0;
+      h2=(h2+Math.imul(c+0x9e3779b9,0x85ebca6b))>>>0;
+      h2=((h2<<13)|(h2>>>19))>>>0;
+    }
+  }
+  return h1.toString(36)+'.'+h2.toString(36);
+}
+function renderDots(){
+  var dots=lockDots.children;
+  for(var i=0;i<4;i++) dots[i].classList.toggle('on', i<pinBuf.length);
+}
+function showLock(mode, title){
+  lockScreen.dataset.mode=mode;
+  lockTitle.textContent=title;
+  pinBuf=''; renderDots();
+  lockMsg.textContent='';
+  $('recoveryBox').hidden = (mode!=='showRec');
+  $('recoveryEntry').hidden = true;
+  $('forgotBtn').hidden = (mode!=='unlock');
+  lockScreen.hidden=false;
+  document.body.classList.add('locked');
+}
+function hideLock(){
+  lockScreen.hidden=true;
+  document.body.classList.remove('locked');
+}
+function shakeDots(){
+  lockDots.classList.remove('shake');
+  void lockDots.offsetWidth;
+  lockDots.classList.add('shake');
+}
+function failAttempt(){
+  pinTries++;
+  shakeDots();
+  if(pinTries>=5){ startCooldown(30); }
+  else{ lockMsg.textContent='رمز نادرست — ' + fmt(5-pinTries) + ' تلاش دیگر'; }
+}
+function startCooldown(sec){
+  var left=sec;
+  lockScreen.classList.add('cooling');
+  lockMsg.textContent=fmt(left)+' ثانیه دیگر تلاش کن';
+  clearInterval(cooldownTimer);
+  cooldownTimer=setInterval(function(){
+    left--;
+    if(left<=0){
+      clearInterval(cooldownTimer);
+      lockScreen.classList.remove('cooling');
+      pinTries=0; lockMsg.textContent='';
+    }else{
+      lockMsg.textContent=fmt(left)+' ثانیه دیگر تلاش کن';
+    }
+  },1000);
+}
+function refreshLockBtn(){ $('lockBtn').textContent = state.pinHash ? 'غیرفعال کردن' : 'فعال‌سازی'; }
+
+function handlePin(){
+  var mode=lockScreen.dataset.mode, code=pinBuf;
+  pinBuf=''; renderDots();
+  if(mode==='unlock'){
+    if(state.pinHash && hashVal(code)===state.pinHash){
+      pinTries=0;
+      hideLock();
+      if(pendingAdd){ pendingAdd=false; runDeepLink(); }
+    }else{ failAttempt(); }
+  }else if(mode==='setup1'){
+    lockTemp=code;
+    showLock('setup2','رمز را دوباره وارد کن');
+  }else if(mode==='setup2'){
+    if(code===lockTemp){ saveNewLock(); }
+    else{ lockTemp=null; showLock('setup1','رمز تطابق نداشت — دوباره'); }
+  }else if(mode==='disable'){
+    if(hashVal(code)===state.pinHash){
+      state.pinHash=null; state.recoveryHash=null;
+      saveState(); hideLock(); refreshLockBtn();
+      toast('قفل غیرفعال شد');
+    }else{ failAttempt(); }
+  }
+}
+function saveNewLock(){
+  state.pinHash=hashVal(lockTemp);
+  lockTemp=null;
+  var chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789', out='';
+  try{
+    var arr=new Uint8Array(8);
+    (window.crypto||window.msCrypto).getRandomValues(arr);
+    for(var i=0;i<8;i++) out+=chars[arr[i]%chars.length];
+  }catch(e){ out=Math.random().toString(36).slice(2,10).toUpperCase(); }
+  lockCode=out.slice(0,4)+'-'+out.slice(4);
+  state.recoveryHash=hashVal(lockCode);
+  saveState();
+  refreshLockBtn();
+  showLock('showRec','کد بازیابی را ذخیره کن');
+  $('recCode').textContent=lockCode;
+}
+
+$('keypad').addEventListener('click', function(e){
+  var b=e.target.closest('button[data-k]');
+  if(!b || lockScreen.classList.contains('cooling')) return;
+  var k=b.dataset.k;
+  if(k==='del'){ pinBuf=pinBuf.slice(0,-1); renderDots(); return; }
+  if(pinBuf.length>=4) return;
+  pinBuf+=k; renderDots();
+  if(pinBuf.length===4) setTimeout(handlePin,160);
+});
+$('forgotBtn').addEventListener('click', function(){
+  $('recoveryEntry').hidden=false;
+  $('recInput').focus();
+});
+$('recCheckBtn').addEventListener('click', function(){
+  var v=$('recInput').value.trim().toUpperCase().replace(/\s+/g,'');
+  if(v.length===8 && v.indexOf('-')<0) v=v.slice(0,4)+'-'+v.slice(4);
+  if(state.recoveryHash && hashVal(v)===state.recoveryHash){
+    state.pinHash=null; state.recoveryHash=null;
+    saveState(); hideLock(); refreshLockBtn();
+    $('recInput').value='';
+    toast('قفل برداشته شد ✓');
+    if(pendingAdd){ pendingAdd=false; runDeepLink(); }
+  }else{
+    $('recInput').value='';
+    toast('کد بازیابی درست نیست');
+  }
+});
+$('copyRecBtn').addEventListener('click', function(){
+  var done=function(){ toast('کپی شد ✓'); };
+  try{
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(lockCode).then(done, function(){ toast('کپی نشد — دستی بنویس: '+lockCode); });
+      return;
+    }
+  }catch(e){}
+  toast('کپی نشد — دستی بنویس: '+lockCode);
+});
+$('recDoneBtn').addEventListener('click', function(){
+  hideLock();
+  toast('قفل فعال شد ✓');
+});
+$('lockBtn').addEventListener('click', function(){
+  closeSheet();
+  if(state.pinHash){
+    showLock('disable','رمز فعلی را وارد کن');
+  }else{
+    lockTemp=null;
+    showLock('setup1','رمز ۴ رقمی جدید را وارد کن');
+  }
+});
+
+/* re-lock after the app has been in the background for over a minute */
+var hiddenAt=0;
+document.addEventListener('visibilitychange', function(){
+  if(document.hidden){ hiddenAt=Date.now(); }
+  else if(state.pinHash && lockScreen.hidden && hiddenAt && Date.now()-hiddenAt>60000){
+    showLock('unlock','رمز عبور را وارد کن');
+  }
+});
+
 /* ================= ios banner ================= */
 (function(){
   var isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) &&
@@ -977,16 +1224,23 @@ $('themeSel').value = state.theme;
 applyTheme();
 setFormType('expense');
 render();
+refreshLockBtn();
+if(state.pinHash){ showLock('unlock','رمز عبور را وارد کن'); }
 
-/* deep link: ?add=1 opens straight into the entry form (used by the iOS Shortcut) */
-if (/[?&]add=1(&|$)/.test(location.search)) {
-  resetForm();
+function runDeepLink(){
   setTimeout(function(){
     document.getElementById('txForm').scrollIntoView({behavior:'smooth', block:'center'});
     try{ amountEl.focus({preventScroll:true}); }catch(e){ amountEl.focus(); }
     var box = document.querySelector('.amount-box');
     if(box) box.classList.add('flash');
   }, 350);
+}
+
+/* deep link: ?add=1 opens straight into the entry form (used by the iOS Shortcut) */
+if (/[?&]add=1(&|$)/.test(location.search)) {
+  resetForm();
+  if(state.pinHash){ pendingAdd = true; }
+  else { runDeepLink(); }
 }
 
 document.addEventListener('keydown', function(e){

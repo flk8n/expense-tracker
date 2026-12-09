@@ -260,7 +260,52 @@ try {
   check('deep link flashes amount box', await ev(`document.querySelector('.amount-box').classList.contains('flash')`), true);
   check('deep link keeps data', await txCount(), 8);
 
-  /* 13. no JS errors during the whole run */
+  /* 13. PIN lock */
+  const enterPin = async pin => {
+    for (const d of pin) {
+      await ev(`document.querySelector('#keypad button[data-k="${d}"]').click()`);
+      await sleep(70);
+    }
+    await sleep(400);
+  };
+  await ev(`document.getElementById('settingsBtn').click()`);
+  await sleep(150);
+  await ev(`document.getElementById('lockBtn').click()`);
+  await sleep(250);
+  check('setup mode shown', await ev(`document.getElementById('lockScreen').hidden ? '' : document.getElementById('lockScreen').dataset.mode`), 'setup1');
+  await enterPin('1234');
+  check('confirm step', await ev(`document.getElementById('lockScreen').dataset.mode`), 'setup2');
+  await enterPin('1234');
+  check('recovery code shown', await ev(`!document.getElementById('recoveryBox').hidden`), true);
+  const recCode = await ev(`document.getElementById('recCode').textContent`);
+  check('recovery code format', /^[A-Z2-9]{4}-[A-Z2-9]{4}$/.test(recCode), true);
+  check('pin hash saved (not plain)', await ev(`(JSON.parse(localStorage.getItem('daftar-hazine-v1')).pinHash || '') !== '1234'`), true);
+  await ev(`document.getElementById('recDoneBtn').click()`);
+  await sleep(200);
+  check('setup finished', await ev(`document.getElementById('lockScreen').hidden`), true);
+
+  await send('Page.reload');
+  let booted3 = false;
+  for (let i = 0; i < 80 && !booted3; i++) {
+    try { booted3 = (await ev(`document.querySelectorAll('#catChips .chip').length`)) > 0; }
+    catch (e) {}
+    if (!booted3) await sleep(250);
+  }
+  check('locked after reload', await ev(`!document.getElementById('lockScreen').hidden`), true);
+  await enterPin('0000');
+  check('wrong pin stays locked', await ev(`!document.getElementById('lockScreen').hidden`), true);
+  check('wrong pin message', await ev(`document.getElementById('lockMsg').textContent.indexOf('نادرست') > -1`), true);
+  await enterPin('1234');
+  check('correct pin unlocks', await ev(`document.getElementById('lockScreen').hidden`), true);
+
+  await ev(`document.getElementById('settingsBtn').click()`);
+  await sleep(150);
+  await ev(`document.getElementById('lockBtn').click()`);
+  await sleep(250);
+  await enterPin('1234');
+  check('lock disabled again', await ev(`!JSON.parse(localStorage.getItem('daftar-hazine-v1')).pinHash`), true);
+
+  /* 14. no JS errors during the whole run */
   check('no page errors', pageErrors, []);
 
   console.log(failures ? '\n' + failures + ' E2E TEST(S) FAILED' : '\nall e2e tests passed');

@@ -59,6 +59,26 @@ try {
   const shot = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true });
   fs.writeFileSync('preview.png', Buffer.from(shot.data, 'base64'));
   console.log('preview.png written (' + height + 'px tall)');
+
+  /* --- enable the PIN lock and capture the lock screen --- */
+  const tap = async expr => { await send('Runtime.evaluate', { expression: expr }); await sleep(90); };
+  await tap(`document.getElementById('settingsBtn').click()`);
+  await sleep(250);
+  await tap(`document.getElementById('lockBtn').click()`);
+  await sleep(350);
+  for (const d of '1234') await tap(`document.querySelector('#keypad button[data-k="${d}"]').click()`);
+  await sleep(500);
+  for (const d of '1234') await tap(`document.querySelector('#keypad button[data-k="${d}"]').click()`);
+  await sleep(500);
+  await tap(`document.getElementById('recDoneBtn').click()`);
+  await sleep(300);
+  await send('Page.reload');
+  await sleep(1600);
+  await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+  await sleep(400);
+  const shot2 = await send('Page.captureScreenshot', { format: 'png' });
+  fs.writeFileSync('lock.png', Buffer.from(shot2.data, 'base64'));
+  console.log('lock.png written');
 } finally {
   try { ws.close(); } catch (e) {}
   try { edge.kill(); } catch (e) {}
