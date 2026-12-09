@@ -1,0 +1,6 @@
+# temporary / local artifacts
+auth-flow.txt
+dbg.html
+preview.png
+*.log
+.edge-test-profile/
